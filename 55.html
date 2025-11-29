@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLYMPIA ASEAN: PRO EDITION</title>
+    <!-- Font chữ đẹp từ Google -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #003399;
+            --secondary: #DA251C;
+            --accent: #FFDE00;
+            --glass: rgba(255, 255, 255, 0.15);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --text: #ffffff;
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            margin: 0;
+            height: 100vh;
+            background: radial-gradient(circle at center, #002d62, #000000);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Hình nền động (particles) */
+        .background-anim {
+            position: absolute; width: 100%; height: 100%; z-index: 0;
+            background-image: url('https://upload.wikimedia.org/wikipedia/commons/8/83/Flag_of_the_Association_of_Southeast_Asian_Nations.svg'); 
+            background-size: cover; background-position: center; opacity: 0.1; filter: blur(5px);
+        }
+
+        /* KHUNG CHÍNH (APP CONTAINER) */
+        .app-container {
+            position: relative; z-index: 10;
+            width: 100%; max-width: 800px; min-height: 600px;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float { 0% {transform: translateY(0px);} 50% {transform: translateY(-10px);} 100% {transform: translateY(0px);} }
+
+        /* CÁC MÀN HÌNH */
+        .screen { display: none; height: 100%; flex-direction: column; justify-content: center; align-items: center; text-align: center; animation: fadeIn 0.5s ease; }
+        .screen.active { display: flex; }
+
+        @keyframes fadeIn { from {opacity: 0; transform: scale(0.95);} to {opacity: 1; transform: scale(1);} }
+
+        /* TYPOGRAPHY & INPUT */
+        h1 { font-size: 3rem; margin: 0; text-transform: uppercase; background: linear-gradient(to right, #FFF, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .subtitle { font-size: 1.2rem; color: #ccc; margin-bottom: 40px; letter-spacing: 2px; }
+
+        input {
+            background: rgba(0,0,0,0.3); border: 2px solid var(--accent); color: white;
+            padding: 15px 30px; border-radius: 50px; font-size: 1.2rem; outline: none;
+            text-align: center; width: 70%; margin-bottom: 20px; transition: 0.3s;
+        }
+        input:focus { box-shadow: 0 0 20px var(--accent); }
+
+        /* BUTTONS */
+        .btn {
+            background: linear-gradient(45deg, var(--secondary), #ff5e00);
+            border: none; padding: 15px 50px; border-radius: 50px;
+            color: white; font-weight: 900; font-size: 1.2rem; cursor: pointer;
+            box-shadow: 0 10px 20px rgba(218, 37, 28, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s; text-transform: uppercase;
+        }
+        .btn:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 15px 30px rgba(218, 37, 28, 0.6); }
+        .btn:active { transform: scale(0.95); }
+
+        /* GAME SCREEN UI */
+        .hud { display: flex; justify-content: space-between; width: 100%; margin-bottom: 20px; font-weight: bold; font-size: 1.2rem; }
+        .score-box { background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 15px; border: 1px solid var(--accent); color: var(--accent); }
+
+        .timer-container { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+        .timer-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--secondary)); width: 100%; transition: width 1s linear; box-shadow: 0 0 10px var(--accent); }
+
+        .question-card {
+            background: rgba(0, 51, 153, 0.4); border: 1px solid rgba(255,255,255,0.1);
+            padding: 30px; border-radius: 20px; width: 100%; margin-bottom: 20px;
+            min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .q-text { font-size: 1.5rem; line-height: 1.4; margin-bottom: 15px; }
+        .q-img { max-height: 180px; border-radius: 10px; border: 2px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.5); }
+
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .option {
+            background: rgba(255,255,255,0.1); border: 2px solid transparent;
+            padding: 20px; border-radius: 15px; font-size: 1.1rem; font-weight: bold;
+            cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center;
+        }
+        .option:hover { background: rgba(255,255,255,0.2); border-color: var(--accent); }
+        
+        .option.correct { background: #28a745; border-color: #28a745; box-shadow: 0 0 20px #28a745; }
+        .option.wrong { background: var(--secondary); border-color: var(--secondary); opacity: 0.6; }
+        .disabled { pointer-events: none; }
+
+        /* Star of Hope Toggle */
+        .star-wrapper { margin-bottom: 15px; }
+        .star-label { 
+            display: inline-block; padding: 8px 20px; background: rgba(0,0,0,0.3); border-radius: 20px; 
+            cursor: pointer; border: 1px solid #555; transition: 0.3s; font-size: 0.9rem;
+        }
+        input[type="checkbox"] { display: none; }
+        input[type="checkbox"]:checked + .star-label { 
+            background: #6f42c1; border-color: #a64bf4; box-shadow: 0 0 15px #6f42c1; 
+        }
+
+        /* CONTROL ÂM THANH */
+        .sound-control { position: absolute; top: 20px; right: 20px; font-size: 1.5rem; cursor: pointer; z-index: 100; opacity: 0.7; }
+        .sound-control:hover { opacity: 1; }
+
+        /* CONFETTI CANVAS */
+        #confetti { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+
+    </style>
+</head>
+<body>
+
+    <!-- ÂM THANH (Chỉnh sửa đường dẫn file tại src) -->
+    <audio id="bgm" loop> <source src="bgm.mp3" type="audio/mpeg"> </audio>
+    <audio id="sfx-correct"> <source src="correct.mp3" type="audio/mpeg"> </audio>
+    <audio id="sfx-wrong"> <source src="wrong.mp3" type="audio/mpeg"> </audio>
+    <audio id="sfx-win"> <source src="win.mp3" type="audio/mpeg"> </audio>
+
+    <div class="background-anim"></div>
+    <div class="sound-control" onclick="toggleMute()">🔊</div>
+    <canvas id="confetti"></canvas>
+
+    <div class="app-container">
+        
+        <!-- MÀN HÌNH CHỜ -->
+        <div id="start-screen" class="screen active">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/22/Emblem_of_ASEAN.svg" width="100" style="margin-bottom:20px; filter: drop-shadow(0 0 10px rgba(255,255,0,0.5));">
+            <h1>OLYMPIA ASEAN</h1>
+            <div class="subtitle">ĐƯỜNG LÊN ĐỈNH TRI THỨC</div>
+            <input type="text" id="player-name" placeholder="Nhập tên thí sinh...">
+            <button class="btn" onclick="startGame()">KHỞI ĐỘNG</button>
+        </div>
+
+        <!-- MÀN HÌNH CHƠI -->
+        <div id="game-screen" class="screen">
+            <div class="hud">
+                <div id="round-badge" style="color:var(--accent)">VÒNG 1</div>
+                <div class="score-box">ĐIỂM: <span id="score">0</span></div>
+            </div>
+            
+            <div class="timer-container"><div class="timer-bar" id="timer-bar"></div></div>
+
+            <div class="question-card">
+                <div id="q-image-area"></div>
+                <div class="q-text" id="q-text">Đang tải câu hỏi...</div>
+            </div>
+
+            <div class="star-wrapper" id="star-wrapper" style="display:none">
+                <input type="checkbox" id="star-check">
+                <label for="star-check" class="star-label">⭐ NGÔI SAO HY VỌNG</label>
+            </div>
+
+            <div class="options-grid" id="options-grid">
+                <!-- Đáp án sẽ hiện ở đây -->
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH KẾT THÚC -->
+        <div id="end-screen" class="screen">
+            <h1>XIN CHÚC MỪNG!</h1>
+            <div class="subtitle" style="margin-bottom:10px">Thí sinh <span id="end-name" style="color:var(--accent)"></span></div>
+            <div style="font-size: 5rem; font-weight:900; color:var(--accent); text-shadow: 0 0 30px var(--secondary);" id="final-score">200</div>
+            <div style="margin-bottom:30px">Đã chinh phục đỉnh Olympia</div>
+            <button class="btn" onclick="location.reload()">THI LẠI</button>
+        </div>
+
+    </div>
+
+<script>
+    // ======================================================
+    // KHU VỰC CHỈNH SỬA CÂU HỎI (EDIT QUESTION AREA)
+    // ======================================================
+    // Bạn sửa nội dung bên trong dấu ngoặc kép ""
+    // correct: 0 là A, 1 là B, 2 là C, 3 là D
+    
+    const questions = [
+        // --- CÂU HỎI VÒNG KHỞI ĐỘNG ---
+        {
+            round: "KHỞI ĐỘNG",
+            text: "ASEAN được thành lập tại thủ đô của nước nào?",
+            img: "", 
+            options: ["Việt Nam", "Thái Lan", "Indonesia", "Singapore"],
+            correct: 1, // Thái Lan (Bangkok)
+            points: 10,
+            time: 10
+        },
+        {
+            round: "KHỞI ĐỘNG",
+            text: "Lá cờ ASEAN có tất cả bao nhiêu màu?",
+            img: "https://upload.wikimedia.org/wikipedia/commons/8/83/Flag_of_the_Association_of_Southeast_Asian_Nations.svg",
+            options: ["2 màu", "3 màu", "4 màu", "5 màu"],
+            correct: 2, // Xanh, Đỏ, Vàng, Trắng (4 màu)
+            points: 10,
+            time: 10
+        },
+
+        // --- CÂU HỎI VÒNG TĂNG TỐC (Có hình ảnh) ---
+        // Copy link ảnh trên mạng dán vào mục img
+        {
+            round: "TĂNG TỐC",
+            text: "Đây là trang phục truyền thống của quốc gia nào?",
+            img: "https://vtv1.mediacdn.vn/thumb_w/650/2019/10/22/a3-1571735142168285527264.jpg",
+            options: ["Lào", "Campuchia", "Myanmar", "Malaysia"],
+            correct: 0, // Lào
+            points: 30,
+            time: 15
+        },
+
+        // --- CÂU HỎI VỀ ĐÍCH (Cho phép Ngôi sao hy vọng) ---
+        {
+            round: "VỀ ĐÍCH",
+            text: "Bài hát chính thức của ASEAN có tên là gì?",
+            img: "",
+            options: ["The ASEAN Way", "We Are One", "ASEAN Song", "Hello ASEAN"],
+            correct: 0,
+            points: 40,
+            time: 20,
+            allowStar: true // Cho phép dùng ngôi sao
+        },
+        {
+            round: "VỀ ĐÍCH",
+            text: "Cộng đồng Kinh tế ASEAN viết tắt là gì?",
+            img: "",
+            options: ["APEC", "AEC", "ASCC", "APSC"],
+            correct: 1,
+            points: 40,
+            time: 20,
+            allowStar: true
+        }
+    ];
+
+    // ======================================================
+    // LOGIC TRÒ CHƠI (KHÔNG CẦN CHỈNH SỬA)
+    // ======================================================
+    
+    let currentIdx = 0;
+    let score = 0;
+    let timer;
+    let isMuted = false;
+
+    // Âm thanh
+    const bgm = document.getElementById('bgm');
+    const sfxCorrect = document.getElementById('sfx-correct');
+    const sfxWrong = document.getElementById('sfx-wrong');
+    const sfxWin = document.getElementById('sfx-win');
+
+    function playSound(sound) {
+        if(!isMuted) {
+            sound.currentTime = 0;
+            sound.play().catch(e => console.log("Audio requires interaction"));
+        }
+    }
+
+    function toggleMute() {
+        isMuted = !isMuted;
+        const btn = document.querySelector('.sound-control');
+        if(isMuted) {
+            bgm.pause();
+            btn.innerText = "🔇";
+        } else {
+            bgm.play();
+            btn.innerText = "🔊";
+        }
+    }
+
+    function startGame() {
+        const name = document.getElementById('player-name').value;
+        if(!name.trim()) { alert("Vui lòng nhập tên!"); return; }
+        
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('game-screen').classList.add('active');
+        playSound(bgm);
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        if(currentIdx >= questions.length) {
+            endGame();
+            return;
+        }
+
+        const q = questions[currentIdx];
+        
+        // Reset UI
+        document.getElementById('options-grid').classList.remove('disabled');
+        document.getElementById('round-badge').innerText = q.round;
+        document.getElementById('q-text').innerText = q.text;
+        
+        // Image handling
+        const imgArea = document.getElementById('q-image-area');
+        imgArea.innerHTML = q.img ? `<img src="${q.img}" class="q-img">` : '';
+
+        // Star toggle
+        const starWrap = document.getElementById('star-wrapper');
+        const starCheck = document.getElementById('star-check');
+        starCheck.checked = false;
+        starWrap.style.display = q.allowStar ? 'block' : 'none';
+
+        // Render Options
+        const grid = document.getElementById('options-grid');
+        grid.innerHTML = '';
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('div');
+            btn.className = 'option';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx, btn);
+            grid.appendChild(btn);
+        });
+
+        startTimer(q.time);
+    }
+
+    function startTimer(sec) {
+        clearInterval(timer);
+        const bar = document.getElementById('timer-bar');
+        bar.style.transition = 'none';
+        bar.style.width = '100%';
+        
+        setTimeout(() => {
+            bar.style.transition = `width ${sec}s linear`;
+            bar.style.width = '0%';
+        }, 50);
+
+        let timeLeft = sec;
+        timer = setInterval(() => {
+            timeLeft--;
+            if(timeLeft < 0) handleTimeout();
+        }, 1000);
+    }
+
+    function checkAnswer(idx, btn) {
+        clearInterval(timer);
+        document.getElementById('options-grid').classList.add('disabled');
+        
+        const q = questions[currentIdx];
+        const isCorrect = (idx === q.correct);
+        const isStar = document.getElementById('star-check').checked;
+        const allOpts = document.querySelectorAll('.option');
+
+        // Show result
+        allOpts[q.correct].classList.add('correct');
+        if(!isCorrect) btn.classList.add('wrong');
+
+        // Calculate Score
+        let pts = 0;
+        if(isCorrect) {
+            playSound(sfxCorrect);
+            pts = isStar ? q.points * 2 : q.points;
+        } else {
+            playSound(sfxWrong);
+            if(isStar) pts = -q.points;
+        }
+
+        animateScore(pts);
+
+        setTimeout(() => {
+            currentIdx++;
+            loadQuestion();
+        }, 2500);
+    }
+
+    function handleTimeout() {
+        clearInterval(timer);
+        document.getElementById('options-grid').classList.add('disabled');
+        const q = questions[currentIdx];
+        document.querySelectorAll('.option')[q.correct].classList.add('correct');
+        playSound(sfxWrong);
+        
+        if(document.getElementById('star-check').checked) {
+            animateScore(-q.points);
+        }
+
+        setTimeout(() => {
+            currentIdx++;
+            loadQuestion();
+        }, 2500);
+    }
+
+    function animateScore(pts) {
+        score += pts;
+        const scoreEl = document.getElementById('score');
+        scoreEl.innerText = score;
+        scoreEl.style.transform = "scale(1.5)";
+        scoreEl.style.color = pts > 0 ? "#0f0" : "#f00";
+        setTimeout(() => {
+            scoreEl.style.transform = "scale(1)";
+            scoreEl.style.color = "var(--accent)";
+        }, 500);
+    }
+
+    function endGame() {
+        bgm.pause();
+        playSound(sfxWin);
+        document.getElementById('game-screen').classList.remove('active');
+        document.getElementById('end-screen').classList.add('active');
+        document.getElementById('end-name').innerText = document.getElementById('player-name').value;
+        document.getElementById('final-score').innerText = score;
+        startConfetti();
+    }
+
+    // --- HIỆU ỨNG PHÁO HOA (CONFETTI) ---
+    function startConfetti() {
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        const pieces = [];
+        for(let i=0; i<150; i++) {
+            pieces.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                w: Math.random() * 10 + 5, h: Math.random() * 10 + 5,
+                color: `hsl(${Math.random() * 360}, 100%, 50%)`,
+                vy: Math.random() * 3 + 2, vx: Math.random() * 4 - 2
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            pieces.forEach(p => {
+                p.y += p.vy; p.x += p.vx;
+                if(p.y > canvas.height) p.y = -20;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+</script>
+</body>
+</html>
